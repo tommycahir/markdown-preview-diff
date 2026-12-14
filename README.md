@@ -43,6 +43,10 @@ The extension adds a markdown-it plugin to the built-in preview. When the previe
 - Files that aren't in a Git repository, or repositories with no commits, aren't highlighted.
 - It can also add highlighting inside VS Code's own rendered Markdown diff view (**Reopen Editor With… > Markdown Preview** on a diff). Turn it off with the toggle if that's distracting.
 
+## AI disclaimer
+
+This extension was built with the assistance of AI. AI-generated code may contain errors or limitations; review and test it before relying on it.
+
 ## Development
 
 ```sh
