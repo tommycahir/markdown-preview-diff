@@ -1,0 +1,136 @@
+/* Markdown Preview Diff: semi-transparent colours so they read well on light and dark previews. */
+:root {
+	--md-diff-added-bg: rgba(46, 160, 67, 0.15);
+	--md-diff-added-bar: #2ea043;
+	--md-diff-modified-bg: rgba(210, 153, 34, 0.16);
+	--md-diff-modified-bar: #d29922;
+	--md-diff-removed-bg: rgba(248, 81, 73, 0.12);
+	--md-diff-removed-bar: #f85149;
+	--md-diff-bar-width: 4px;
+	--md-diff-gap: 8px;
+}
+
+.md-diff-block:not(tr) {
+	border-radius: 3px;
+	padding-left: var(--md-diff-gap);
+	margin-left: calc(-1 * (var(--md-diff-gap) + var(--md-diff-bar-width)));
+	border-left: var(--md-diff-bar-width) solid transparent;
+}
+
+.md-diff-added:not(tr) {
+	background-color: var(--md-diff-added-bg);
+	border-left-color: var(--md-diff-added-bar);
+}
+
+.md-diff-modified:not(tr) {
+	background-color: var(--md-diff-modified-bg);
+	border-left-color: var(--md-diff-modified-bar);
+}
+
+/* Fenced code keeps its own background; tint it with an inset instead.
+   The fence renderer puts the classes on <code>, so style the surrounding <pre>. */
+pre.md-diff-added,
+pre:has(> code.md-diff-added) {
+	box-shadow: inset 0 0 0 9999px var(--md-diff-added-bg);
+}
+
+pre.md-diff-modified,
+pre:has(> code.md-diff-modified) {
+	box-shadow: inset 0 0 0 9999px var(--md-diff-modified-bg);
+}
+
+pre:has(> code.md-diff-added) {
+	border-left: var(--md-diff-bar-width) solid var(--md-diff-added-bar);
+}
+
+pre:has(> code.md-diff-modified) {
+	border-left: var(--md-diff-bar-width) solid var(--md-diff-modified-bar);
+}
+
+pre > code.md-diff-block {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+p.md-diff-tight {
+	margin: 0;
+}
+
+tr.md-diff-added > td,
+tr.md-diff-added > th {
+	background-color: var(--md-diff-added-bg);
+}
+
+tr.md-diff-modified > td,
+tr.md-diff-modified > th {
+	background-color: var(--md-diff-modified-bg);
+}
+
+tr.md-diff-added > :first-child {
+	box-shadow: inset var(--md-diff-bar-width) 0 0 var(--md-diff-added-bar);
+}
+
+tr.md-diff-modified > :first-child {
+	box-shadow: inset var(--md-diff-bar-width) 0 0 var(--md-diff-modified-bar);
+}
+
+.md-diff-removed {
+	position: relative;
+	margin: 0.4em 0 0.4em calc(-1 * (var(--md-diff-gap) + var(--md-diff-bar-width)));
+	padding: 1.4em var(--md-diff-gap) 0.2em var(--md-diff-gap);
+	border-left: var(--md-diff-bar-width) solid var(--md-diff-removed-bar);
+	border-radius: 3px;
+	background-color: var(--md-diff-removed-bg);
+	opacity: 0.8;
+}
+
+.md-diff-removed::before {
+	content: attr(data-md-diff-label);
+	position: absolute;
+	top: 0.2em;
+	left: var(--md-diff-gap);
+	font-size: 0.75em;
+	font-weight: 600;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+	color: var(--md-diff-removed-bar);
+}
+
+.md-diff-removed > :first-child {
+	margin-top: 0;
+}
+
+.md-diff-removed > :last-child {
+	margin-bottom: 0.4em;
+}
+
+.md-diff-removed,
+.md-diff-removed * {
+	text-decoration-color: var(--md-diff-removed-bar);
+}
+
+.md-diff-removed p,
+.md-diff-removed li,
+.md-diff-removed td,
+.md-diff-removed h1,
+.md-diff-removed h2,
+.md-diff-removed h3,
+.md-diff-removed h4,
+.md-diff-removed h5,
+.md-diff-removed h6 {
+	text-decoration-line: line-through;
+	text-decoration-thickness: 1px;
+}
+
+/* Inside a list, line removed items up with their neighbours. */
+ul > .md-diff-removed,
+ol > .md-diff-removed {
+	margin-left: calc(-1 * (var(--md-diff-gap) + var(--md-diff-bar-width)) - 2em);
+}
+
+.md-diff-removed ul,
+.md-diff-removed ol {
+	margin: 0;
+}

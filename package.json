@@ -1,0 +1,97 @@
+{
+  "name": "markdown-preview-diff",
+  "displayName": "Markdown Preview Diff",
+  "description": "Highlights changes since the last Git commit directly in VS Code's built-in Markdown preview.",
+  "version": "0.1.0",
+  "publisher": "tommy-burke",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "preview",
+    "diff",
+    "git",
+    "changes"
+  ],
+  "main": "./out/src/extension.js",
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
+  "extensionDependencies": [
+    "vscode.git"
+  ],
+  "contributes": {
+    "markdown.markdownItPlugins": true,
+    "markdown.previewStyles": [
+      "./media/preview-diff.css"
+    ],
+    "commands": [
+      {
+        "command": "markdownPreviewDiff.toggle",
+        "title": "Toggle Change Highlighting",
+        "category": "Markdown Preview Diff",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "markdownPreviewDiff.refresh",
+        "title": "Refresh Baseline",
+        "category": "Markdown Preview Diff"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "markdownPreviewDiff.toggle",
+          "when": "activeWebviewPanelId == 'markdown.preview'",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Markdown Preview Diff",
+      "properties": {
+        "markdownPreviewDiff.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Highlight changes in the Markdown preview."
+        },
+        "markdownPreviewDiff.baseline": {
+          "type": "string",
+          "default": "HEAD",
+          "markdownDescription": "Git revision to compare against, for example `HEAD`, `HEAD~1` or `main`."
+        },
+        "markdownPreviewDiff.showRemoved": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show removed content and the previous version of changed blocks."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "vscode:prepublish": "npm run compile",
+    "watch": "tsc -watch -p .",
+    "test:unit": "npm run compile && node --test \"out/test/unit/**/*.test.js\"",
+    "test:integration": "npm run compile && node out/test/integration/runTests.js",
+    "test": "npm run test:unit && npm run test:integration",
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "diff": "^9.0.0"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^20.0.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^3.0.0",
+    "markdown-it": "^14.1.0",
+    "typescript": "^5.6.0"
+  }
+}

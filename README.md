@@ -1,0 +1,50 @@
+# Markdown Preview Diff
+
+Highlights what changed since the last Git commit directly in VS Code's built-in Markdown preview (**Open Preview to the Side**). The preview stays live, so you can edit on the left and watch the rendered changes on the right.
+
+- **Added** blocks get a green bar.
+- **Modified** blocks get an amber bar, with the previous version shown above them in red (labelled *Before*).
+- **Removed** blocks are shown in red, struck through (labelled *Removed*).
+- Works for paragraphs, headings, list items, code blocks, block quotes and table rows.
+- Unsaved edits are included. The highlighting moves to the new baseline when you commit.
+
+## Usage
+
+1. Open a Markdown file in a Git repository.
+2. Run **Markdown: Open Preview to the Side** (`Ctrl+K V`).
+3. Use the diff button in the preview's title bar, or **Markdown Preview Diff: Toggle Change Highlighting**, to turn it on or off.
+
+## Settings
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `markdownPreviewDiff.enabled` | `true` | Highlight changes in the preview. |
+| `markdownPreviewDiff.baseline` | `"HEAD"` | Git revision to compare against, such as `HEAD~1` or `main`. |
+| `markdownPreviewDiff.showRemoved` | `true` | Show removed content and the previous version of changed blocks. |
+
+**Markdown Preview Diff: Refresh Baseline** reloads the committed version if it gets out of date.
+
+## How it works
+
+The extension adds a markdown-it plugin to the built-in preview. When the preview renders a file, the plugin:
+
+1. Diffs the current text against the file at the baseline revision, line by line (using the built-in Git extension).
+2. Marks the rendered blocks whose source lines changed.
+3. Renders the old lines and inserts them next to the blocks they belong to.
+
+## Limitations
+
+- Changes are tracked per block, not per word. A one-word edit highlights the whole paragraph.
+- The first render can show no highlighting while the baseline loads. The preview refreshes on its own once it has loaded.
+- It relies on `env.currentDocument`, which the built-in preview passes to markdown-it plugins but doesn't document, so a future VS Code release could break it.
+- Files that aren't in a Git repository, or repositories with no commits, aren't highlighted.
+- It can also add highlighting inside VS Code's own rendered Markdown diff view (**Reopen Editor With… > Markdown Preview** on a diff). Turn it off with the toggle if that's distracting.
+
+## Development
+
+```sh
+npm install
+npm run test:unit         # markdown-it rendering tests
+npm run test:integration  # runs inside a downloaded copy of VS Code
+npm run package           # builds the .vsix
+```
