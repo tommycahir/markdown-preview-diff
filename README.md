@@ -2,6 +2,10 @@
 
 Highlights what changed since the last Git commit directly in VS Code's built-in Markdown preview (**Open Preview to the Side**). The preview stays live, so you can edit on the left and watch the rendered changes on the right.
 
+## Preview
+
+![Illustrative VS Code preview showing changed words and blocks highlighted](media/preview-demo.png)
+
 - **Added** blocks get a green bar.
 - **Modified** blocks get an amber bar, with the previous version shown above them in red (labelled *Before*).
 - **Changed words** inside modified paragraphs, headings and list items are marked: green in the new text, red and struck through in the *Before* version. When words were only added, the *Before* version is left out.

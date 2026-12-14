@@ -2,9 +2,14 @@
   "name": "markdown-preview-diff",
   "displayName": "Markdown Preview Diff",
   "description": "Highlights changes since the last Git commit directly in VS Code's built-in Markdown preview.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "tommy-burke",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tommycahir/markdown-preview-diff.git"
+  },
+  "icon": "media/icon.png",
   "engines": {
     "vscode": "^1.90.0"
   },
