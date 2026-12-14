@@ -59,3 +59,11 @@ npm run test:unit         # markdown-it rendering tests
 npm run test:integration  # runs inside a downloaded copy of VS Code
 npm run package           # builds the .vsix
 ```
+
+## Releasing
+
+1. Add the changes under a new version heading in `CHANGELOG.md`.
+2. Update the version: `npm version <patch|minor|major> --no-git-tag-version`.
+3. Commit, then tag and push: `git tag v<version>` and `git push origin master v<version>`.
+
+Pushing the tag runs the release workflow, which tests and packages the extension and creates a GitHub release with the `.vsix` attached. Upload that `.vsix` to the Marketplace to publish it there.

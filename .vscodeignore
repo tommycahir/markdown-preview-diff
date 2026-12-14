@@ -9,3 +9,5 @@ out/test/**
 tsconfig.json
 node_modules/@types/**
 docs/**
+.github/**
+*.vsix

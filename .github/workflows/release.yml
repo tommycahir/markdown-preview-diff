@@ -1,0 +1,90 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  # Builds a release for an existing tag, e.g. tags created before this workflow existed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release, for example v0.2.0
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      # Release notes come from the CHANGELOG.md of the ref that triggered the run,
+      # so older tags can be released with notes written later.
+      - name: Check out release notes
+        uses: actions/checkout@v7
+        with:
+          path: notes
+
+      - name: Check out tag
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          path: pkg
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pkg/package-lock.json
+
+      - name: Install dependencies
+        working-directory: pkg
+        run: npm ci
+
+      - name: Check version matches tag
+        working-directory: pkg
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::package.json version $version does not match tag $TAG"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Unit tests
+        working-directory: pkg
+        run: npm run test:unit
+
+      # Versions before 0.2.1 have no repository field, which vsce would otherwise prompt about.
+      - name: Package
+        working-directory: pkg
+        run: npx vsce package --allow-missing-repository --out "../markdown-preview-diff-$VERSION.vsix"
+
+      - name: Extract release notes
+        run: |
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { found = 1; next }
+            found && (/^## \[/ || /^\[[^]]+\]: /) { exit }
+            found { print }
+          ' notes/CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no entry for $VERSION"
+            exit 1
+          fi
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          asset="markdown-preview-diff-$VERSION.vsix"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG" --notes-file release-notes.md
+            gh release upload "$TAG" "$asset" --clobber
+          else
+            gh release create "$TAG" "$asset" --verify-tag --title "$TAG" --notes-file release-notes.md
+          fi

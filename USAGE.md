@@ -4,20 +4,19 @@ See changes rendered directly in VS Code's normal Markdown preview, without swit
 
 ## Install
 
-For this local build:
+From the Marketplace: search for **Markdown Preview Diff** in the Extensions view (`Ctrl+Shift+X`) and select **Install**.
 
-1. Open the Extensions view in VS Code (`Ctrl+Shift+X`).
-2. Select the **...** menu, then **Install from VSIX...**.
-3. Choose `markdown-preview-diff-0.2.0.vsix` in this repository.
-4. Reload VS Code if prompted.
+From a VSIX file, for example on a machine without Marketplace access:
+
+1. Download `markdown-preview-diff-<version>.vsix` from the [GitHub releases](https://github.com/tommycahir/markdown-preview-diff/releases).
+2. In the Extensions view, select the **...** menu, then **Install from VSIX...**, and choose the downloaded file.
+3. Reload VS Code if prompted.
 
 Alternatively, run this in a terminal:
 
 ```powershell
-code --install-extension C:\Python-Scripts\markdown-preview-diff\markdown-preview-diff-0.2.0.vsix
+code --install-extension markdown-preview-diff-<version>.vsix
 ```
-
-The local VSIX does not require a Marketplace listing.
 
 ## Open the preview
 
