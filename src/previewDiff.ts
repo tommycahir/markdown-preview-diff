@@ -1,5 +1,6 @@
 import type MarkdownIt from 'markdown-it';
 import { computeLineDiff, Hunk, LineDiff, mapEndToBase, mapStartToBase } from './lineDiff';
+import { diffInlineWords, MakeToken, markWords, WordMarks } from './wordDiff';
 
 type Token = ReturnType<MarkdownIt['parse']>[number];
 type RenderOptions = Parameters<MarkdownIt['renderer']['render']>[1];
@@ -92,13 +93,18 @@ function decorateTokens(
 	const tableRemoved = new Map<number, [number, number][]>();
 	const covered = new Set<number>();
 	const TokenCtor = (md.core as unknown as { State: { prototype: { Token: new (type: string, tag: string, nesting: number) => Token } } }).State.prototype.Token;
+	const makeToken: MakeToken = (type, tag, nesting) => new TokenCtor(type, tag, nesting);
+	const renderFragment = (text: string) => {
+		const fragment = parseFragment(md, text, env);
+		return renderFragmentTokens(fragment.tokens, options, fragment.env);
+	};
 
 	const renderRemoved = (baseStart: number, baseEnd: number, label: string): string | undefined => {
 		const text = trimBlankLines(diff.baseLines.slice(baseStart, baseEnd));
 		if (!text) {
 			return undefined;
 		}
-		return wrapRemoved(renderFragment(md, text, options, env, renderFragmentTokens), label);
+		return wrapRemoved(renderFragment(text), label);
 	};
 
 	for (const leaf of leaves) {
@@ -123,16 +129,25 @@ function decorateTokens(
 		for (let line = baseStart; line < baseEnd; line++) {
 			covered.add(line);
 		}
-		if (!context.showRemoved || baseEnd <= baseStart) {
+		if (baseEnd <= baseStart) {
 			continue;
 		}
 		if (leaf.isRow && leaf.table !== undefined) {
-			pushTo(tableRemoved, leaf.table, [baseStart, baseEnd]);
-		} else {
-			const html = renderRemoved(baseStart, baseEnd, 'Before');
-			if (html) {
-				pushTo(insertBefore, leaf.insertAt, { baseStart, html });
+			if (context.showRemoved) {
+				pushTo(tableRemoved, leaf.table, [baseStart, baseEnd]);
 			}
+			continue;
+		}
+		const oldText = trimBlankLines(diff.baseLines.slice(baseStart, baseEnd));
+		if (!oldText) {
+			continue;
+		}
+		const fragment = parseFragment(md, oldText, env);
+		const marks = highlightWords(tokens, leaf, fragment.tokens, replacements, makeToken);
+		// When words were only inserted, the green word marks already say everything.
+		if (context.showRemoved && marks?.removed.length !== 0) {
+			const html = wrapRemoved(renderFragmentTokens(fragment.tokens, options, fragment.env), 'Before', marks !== undefined);
+			pushTo(insertBefore, leaf.insertAt, { baseStart, html });
 		}
 	}
 
@@ -168,7 +183,7 @@ function decorateTokens(
 			continue;
 		}
 		const header = diff.curLines.slice(table.start, Math.min(table.start + 2, table.end));
-		const html = renderFragment(md, [...header, ...rows].join('\n'), options, env, renderFragmentTokens);
+		const html = renderFragment([...header, ...rows].join('\n'));
 		afterTable.set(table.close, wrapRemoved(html, 'Removed or previous rows'));
 	}
 
@@ -340,13 +355,37 @@ function* uncoveredDeletions(diff: LineDiff, covered: Set<number>): Generator<[n
 	}
 }
 
-function renderFragment(
-	md: MarkdownIt,
-	text: string,
-	options: RenderOptions,
-	env: unknown,
-	renderTokens: (tokens: Token[], options: RenderOptions, env: unknown) => string,
-): string {
+/**
+ * Marks changed words when a modified block and its old text are each a single run of inline
+ * content. Returns the marked words, or undefined when the block keeps whole-block highlighting.
+ */
+function highlightWords(tokens: Token[], leaf: Leaf, oldTokens: Token[], replacements: Map<number, Token>, makeToken: MakeToken): WordMarks | undefined {
+	const newInlines: number[] = [];
+	for (let i = leaf.open + 1; i < leaf.close; i++) {
+		if (tokens[i].type === 'inline') {
+			newInlines.push(i);
+		}
+	}
+	const oldInlines = oldTokens.filter(t => t.type === 'inline');
+	if (newInlines.length !== 1 || oldInlines.length !== 1) {
+		return undefined;
+	}
+	const index = newInlines[0];
+	const inline = tokens[index];
+	const oldInline = oldInlines[0];
+	const marks = diffInlineWords(oldInline.children ?? [], inline.children ?? []);
+	if (!marks) {
+		return undefined;
+	}
+	const clone = cloneToken(inline);
+	clone.children = markWords(inline.children ?? [], marks.added, 'added', makeToken);
+	replacements.set(index, clone);
+	// The old tokens were parsed just for this render, so they can be changed in place.
+	oldInline.children = markWords(oldInline.children ?? [], marks.removed, 'removed', makeToken);
+	return marks;
+}
+
+function parseFragment(md: MarkdownIt, text: string, env: unknown): { tokens: Token[]; env: Record<string, unknown> } {
 	const nestedEnv: Record<string, unknown> = { ...(env as object), [NESTED]: true };
 	delete nestedEnv.slugifier;
 	const tokens = md.parse(text, nestedEnv);
@@ -366,11 +405,12 @@ function renderFragment(
 			token.attrs = attrs.length ? attrs : null;
 		}
 	}
-	return renderTokens(tokens, options, nestedEnv);
+	return { tokens, env: nestedEnv };
 }
 
-function wrapRemoved(html: string, label: string): string {
-	return `<div class="md-diff-removed" data-md-diff-label="${label}" title="${label}">\n${html}</div>\n`;
+function wrapRemoved(html: string, label: string, wordLevel = false): string {
+	const classes = wordLevel ? 'md-diff-removed md-diff-words' : 'md-diff-removed';
+	return `<div class="${classes}" data-md-diff-label="${label}" title="${label}">\n${html}</div>\n`;
 }
 
 function trimBlankLines(lines: readonly string[]): string {

@@ -8,3 +8,4 @@ out/test/**
 **/*.ts
 tsconfig.json
 node_modules/@types/**
+docs/**

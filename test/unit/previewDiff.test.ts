@@ -48,10 +48,10 @@ test('marks an added paragraph without showing removed content', () => {
 test('marks a modified paragraph and shows its previous version before it', () => {
 	const { render } = setup({ baselineText: 'Intro.\n\nOld wording here.\n' });
 	const html = render('Intro.\n\nNew wording here.\n');
-	assert.match(html, /<p[^>]*md-diff-modified[^>]*>New wording here\.<\/p>/);
+	assert.match(html, /<p[^>]*md-diff-modified[^>]*>.*New.* wording here\.<\/p>/);
 	const before = html.indexOf('data-md-diff-label="Before"');
-	assert.ok(before >= 0 && before < html.indexOf('New wording'));
-	assert.match(html, /md-diff-removed[^]*<p>Old wording here\.<\/p>/);
+	assert.ok(before >= 0 && before < html.indexOf('New'));
+	assert.match(html, /md-diff-removed[^]*<p>.*Old.* wording here\.<\/p>/);
 	assert.doesNotMatch(html, /<p[^>]*md-diff[^>]*>Intro/);
 });
 
@@ -131,17 +131,53 @@ test('does not repeat page-level output from other plugins inside removed conten
 	md.renderer.render = (tokens, options, env) => '<span id="page-config"></span>' + pluginRender(tokens, options, env);
 	installPreviewDiff(md, () => ({ baselineText: 'Old.\n', currentText: 'New.\n', showRemoved: true }));
 	const html = md.renderer.render(md.parse('New.\n', {}), md.options, {});
-	assert.match(html, /md-diff-removed[^]*Old\./);
+	assert.match(html, /md-diff-removed[^]*Old/);
 	assert.equal(count(html, 'id="page-config"'), 1);
 });
 
 test('does not mutate tokens that VS Code caches between renders', () => {
-	let context: DiffContext | undefined = { baselineText: '- a\n', currentText: '- b\n', showRemoved: true };
+	let context: DiffContext | undefined = { baselineText: '- keep this a\n', currentText: '- keep this b\n', showRemoved: true };
 	const plain = new MarkdownIt().use(sourceMap);
-	const tokens = plain.parse('- b\n', {});
+	const tokens = plain.parse('- keep this b\n', {});
 	const expected = plain.renderer.render(tokens, plain.options, {});
 	const md = installPreviewDiff(new MarkdownIt().use(sourceMap), () => context);
-	assert.match(md.renderer.render(tokens, md.options, {}), /md-diff/);
+	assert.match(md.renderer.render(tokens, md.options, {}), /md-diff-word-added/);
 	context = undefined;
 	assert.equal(md.renderer.render(tokens, md.options, {}), expected);
+});
+
+test('highlights changed words in a modified paragraph and its previous version', () => {
+	const { render } = setup({ baselineText: 'Intro.\n\nThe quick brown fox jumps over the dog.\n' });
+	const html = render('Intro.\n\nThe quick red fox leaps over the lazy dog.\n');
+	assert.match(html, /<p[^>]*md-diff-modified[^>]*>The quick <span class="md-diff-word md-diff-word-added">red<\/span> fox <span class="md-diff-word md-diff-word-added">leaps<\/span> over the <span class="md-diff-word md-diff-word-added">lazy<\/span> dog\.<\/p>/);
+	assert.match(html, /class="md-diff-removed md-diff-words"[^]*The quick <span class="md-diff-word md-diff-word-removed">brown<\/span> fox <span class="md-diff-word md-diff-word-removed">jumps<\/span> over the dog\./);
+});
+
+test('joins neighbouring changed words and keeps inline formatting', () => {
+	const { render } = setup({ baselineText: '- Restart **the api** with `old-cmd` today\n' });
+	const html = render('- Restart **the backend service** with `new-cmd` today\n');
+	assert.match(html, /<strong>the <span class="md-diff-word md-diff-word-added">backend service<\/span><\/strong>/);
+	assert.match(html, /<span class="md-diff-word md-diff-word-added"><code>new-cmd<\/code><\/span>/);
+	assert.match(html, /<span class="md-diff-word md-diff-word-removed"><code>old-cmd<\/code><\/span>/);
+});
+
+test('marks added words even when removed content is hidden', () => {
+	const { render } = setup({ baselineText: 'Keep these words here.\n' });
+	const html = render('Keep these new words here.\n', { showRemoved: false });
+	assert.match(html, /these <span class="md-diff-word md-diff-word-added">new<\/span> words/);
+	assert.doesNotMatch(html, /md-diff-removed/);
+});
+
+test('skips the previous version when words were only inserted', () => {
+	const { render } = setup({ baselineText: '- Requires no migration; legacy\n  endpoints remain.\n' });
+	const html = render('- Requires no migration; legacy dd\n  endpoints remain.\n');
+	assert.match(html, /legacy <span class="md-diff-word md-diff-word-added">dd<\/span>/);
+	assert.doesNotMatch(html, /md-diff-removed/);
+});
+
+test('leaves a mostly rewritten paragraph as a whole-block change', () => {
+	const { render } = setup({ baselineText: 'Completely different sentence about cats.\n' });
+	const html = render('A brand new line regarding dogs.\n');
+	assert.match(html, /md-diff-modified/);
+	assert.doesNotMatch(html, /md-diff-word|md-diff-words/);
 });

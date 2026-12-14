@@ -4,11 +4,14 @@ Highlights what changed since the last Git commit directly in VS Code's built-in
 
 - **Added** blocks get a green bar.
 - **Modified** blocks get an amber bar, with the previous version shown above them in red (labelled *Before*).
+- **Changed words** inside modified paragraphs, headings and list items are marked: green in the new text, red and struck through in the *Before* version. When words were only added, the *Before* version is left out.
 - **Removed** blocks are shown in red, struck through (labelled *Removed*).
 - Works for paragraphs, headings, list items, code blocks, block quotes and table rows.
 - Unsaved edits are included. The highlighting moves to the new baseline when you commit.
 
 ## Usage
+
+See the usage guide (`USAGE.md` in the repository) for installation, a worked example, settings and troubleshooting.
 
 1. Open a Markdown file in a Git repository.
 2. Run **Markdown: Open Preview to the Side** (`Ctrl+K V`).
@@ -34,7 +37,7 @@ The extension adds a markdown-it plugin to the built-in preview. When the previe
 
 ## Limitations
 
-- Changes are tracked per block, not per word. A one-word edit highlights the whole paragraph.
+- Word-level marks cover paragraphs, headings and list items. Code blocks, table rows, and mostly rewritten blocks are highlighted as whole blocks.
 - The first render can show no highlighting while the baseline loads. The preview refreshes on its own once it has loaded.
 - It relies on `env.currentDocument`, which the built-in preview passes to markdown-it plugins but doesn't document, so a future VS Code release could break it.
 - Files that aren't in a Git repository, or repositories with no commits, aren't highlighted.

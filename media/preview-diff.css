@@ -134,3 +134,32 @@ ol > .md-diff-removed {
 .md-diff-removed ol {
 	margin: 0;
 }
+
+/* An old list item is rendered as its own list; keep the surrounding list's bullet style. */
+.md-diff-removed > ul,
+.md-diff-removed > ol {
+	list-style-type: inherit;
+}
+
+/* Word-level changes inside a modified block and its previous version. */
+.md-diff-word {
+	border-radius: 2px;
+}
+
+.md-diff-word-added {
+	background-color: rgba(46, 160, 67, 0.4);
+}
+
+.md-diff-word-removed {
+	background-color: rgba(248, 81, 73, 0.35);
+}
+
+/* When individual words are marked, strike only those instead of the whole old block. */
+.md-diff-removed.md-diff-words :is(p, li, h1, h2, h3, h4, h5, h6) {
+	text-decoration-line: none;
+}
+
+.md-diff-removed .md-diff-word-removed {
+	text-decoration-line: line-through;
+	text-decoration-thickness: 1px;
+}

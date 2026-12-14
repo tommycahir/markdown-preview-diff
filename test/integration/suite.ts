@@ -31,9 +31,9 @@ export async function run(): Promise<void> {
 		html = await render(document);
 		return html.includes('md-diff-');
 	});
-	assert.match(html, /<p[^>]*md-diff-modified[^>]*>New wording\.<\/p>/);
+	assert.match(html, /<p[^>]*md-diff-modified[^>]*><span class="md-diff-word md-diff-word-added">New<\/span> wording\.<\/p>/);
 	assert.match(html, /<p[^>]*md-diff-added[^>]*>Added paragraph\.<\/p>/);
-	assert.match(html, /data-md-diff-label="Before"[^]*Old wording\./);
+	assert.match(html, /data-md-diff-label="Before"[^]*<span class="md-diff-word md-diff-word-removed">Old<\/span> wording\./);
 	assert.match(html, /data-md-diff-label="Removed"[^]*Deleted paragraph\./);
 	assert.doesNotMatch(html, /<p[^>]*md-diff[^>]*>Unchanged\./);
 	assert.doesNotMatch(html, /<h1[^>]*md-diff/);
