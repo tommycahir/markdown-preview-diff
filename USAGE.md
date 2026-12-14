@@ -98,10 +98,6 @@ Open Settings and search for **Markdown Preview Diff**, or add these entries to 
 
 ## GitHub-style preview
 
-[GitHub Markdown Preview by Matt Bierner](https://marketplace.visualstudio.com/items?itemName=bierner.github-markdown-preview) is an optional extension pack that adds GitHub-style rendering to the built-in preview. It is not required by Markdown Preview Diff.
-
-Both use the normal Markdown preview, so there is no separate preview command to learn. For instructions on opening it, see the [VS Code Markdown preview documentation](https://code.visualstudio.com/docs/languages/markdown#_markdown-preview).
-
 Markdown Preview Diff adds change markers; it does not select the preview's light or dark theme. Its highlight colours are translucent so the preview background remains visible.
 
 ## Troubleshooting
