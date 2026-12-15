@@ -24,6 +24,8 @@ export async function run(): Promise<void> {
 	const document = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(repo, 'doc.md')));
 	await vscode.window.showTextDocument(document);
 	const config = vscode.workspace.getConfiguration('markdownPreviewDiff');
+	await config.update('enabled', undefined, vscode.ConfigurationTarget.Global);
+	await config.update('minimap.enabled', undefined, vscode.ConfigurationTarget.Global);
 
 	// The first render starts loading the committed version in the background.
 	let html = '';
@@ -31,6 +33,7 @@ export async function run(): Promise<void> {
 		html = await render(document);
 		return html.includes('md-diff-');
 	});
+	assert.match(html, /class="markdown-preview-diff-minimap-config" data-enabled="true"/);
 	assert.match(html, /<p[^>]*md-diff-modified[^>]*><span class="md-diff-word md-diff-word-added">New<\/span> wording\.<\/p>/);
 	assert.match(html, /<p[^>]*md-diff-added[^>]*>Added paragraph\.<\/p>/);
 	assert.match(html, /data-md-diff-label="Before"[^]*<span class="md-diff-word md-diff-word-removed">Old<\/span> wording\./);
@@ -56,6 +59,15 @@ export async function run(): Promise<void> {
 	assert.doesNotMatch(html, /md-diff-/);
 	await config.update('enabled', undefined, vscode.ConfigurationTarget.Global);
 	console.log('ok - turning it off renders the normal preview');
+
+	await config.update('minimap.enabled', false, vscode.ConfigurationTarget.Global);
+	html = await render(document);
+	assert.match(html, /class="markdown-preview-diff-minimap-config" data-enabled="false"/);
+	const untitled = await vscode.workspace.openTextDocument({ language: 'markdown', content: '# Unsaved preview\n' });
+	html = await render(untitled);
+	assert.match(html, /class="markdown-preview-diff-minimap-config" data-enabled="false"/);
+	await config.update('minimap.enabled', undefined, vscode.ConfigurationTarget.Global);
+	console.log('ok - minimap can be disabled independently');
 
 	cp.execFileSync('git', ['commit', '-q', '-am', 'update'], { cwd: repo });
 	const afterCommit = new vscode.WorkspaceEdit();

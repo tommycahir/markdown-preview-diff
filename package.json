@@ -2,7 +2,7 @@
   "name": "markdown-preview-diff",
   "displayName": "Markdown Preview Diff",
   "description": "Highlights changes since the last Git commit directly in VS Code's built-in Markdown preview.",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "publisher": "tommy-burke",
   "license": "MIT",
   "repository": {
@@ -38,6 +38,9 @@
     "markdown.markdownItPlugins": true,
     "markdown.previewStyles": [
       "./media/preview-diff.css"
+    ],
+    "markdown.previewScripts": [
+      "./media/preview-minimap.js"
     ],
     "commands": [
       {
@@ -78,6 +81,11 @@
           "type": "boolean",
           "default": true,
           "description": "Show removed content and the previous version of changed blocks."
+        },
+        "markdownPreviewDiff.minimap.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a clickable minimap of the Markdown preview when the document is taller than the viewport."
         }
       }
     }

@@ -94,6 +94,7 @@ Open Settings and search for **Markdown Preview Diff**, or add these entries to 
 - **enabled:** Turn highlighting on or off.
 - **baseline:** Choose a Git revision. Use `HEAD` for changes since the current commit, `HEAD~1` to compare with the previous commit, or `main` to compare with that branch. The revision must exist locally.
 - **showRemoved:** Set to `false` to hide deleted content and previous versions, keeping only the green and amber highlights.
+- **minimap.enabled:** Show or hide the preview minimap. Like the editor's minimap, it sits beside the scrollbar, draws a small version of the text, and marks changes with green, amber and red bars in its left gutter. It appears when the document is taller than the viewport. Hover over it to see the visible area; click or drag to scroll. In long documents the minimap scrolls with the preview.
 
 ## GitHub-style preview
 
@@ -112,7 +113,9 @@ Markdown Preview Diff adds change markers; it does not select the preview's ligh
 
 ### Some changed blocks have no word highlights
 
-Changed words are marked in paragraphs, headings and list items. Code blocks, table rows, and changes that split or merge paragraphs are highlighted as whole blocks. A block that has been mostly rewritten (fewer than 40% of its words kept) is also highlighted as a whole, because marking nearly every word would be harder to read.
+Changed words are marked in paragraphs, headings, list items and matched table cells. Code blocks and changes that split or merge paragraphs are highlighted as whole blocks. A paragraph, heading or list item that has been mostly rewritten (fewer than 40% of its words kept) is also highlighted as a whole, because marking nearly every word would be harder to read.
+
+Table cells are compared by column when a changed region has the same number of old and new rows. Cells can highlight an entirely replaced value, such as **Pending** becoming **Complete**. When row counts differ or columns cannot be matched, the table keeps whole-row highlighting instead.
 
 ### Old table rows appear below the table
 

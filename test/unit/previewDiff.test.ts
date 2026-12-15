@@ -96,12 +96,48 @@ test('marks changed table rows and lists previous rows after the table', () => {
 	const baselineText = '| A | B |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n';
 	const { render } = setup({ baselineText });
 	const html = render('| A | B |\n| - | - |\n| 1 | 2 |\n| 3 | 5 |\n');
-	assert.match(html, /<tr[^>]*md-diff-modified[^>]*>\s*<td>3<\/td>\s*<td>5<\/td>/);
+	assert.match(html, /<tr[^>]*md-diff-modified[^>]*>\s*<td>3<\/td>\s*<td><span class="md-diff-word md-diff-word-added">5<\/span><\/td>/);
 	const removed = html.indexOf('data-md-diff-label="Removed or previous rows"');
 	assert.ok(removed > html.indexOf('</table>'));
 	const removedHtml = html.slice(removed);
-	assert.match(removedHtml, /<th>A<\/th>[^]*<td>4<\/td>/);
+	assert.match(removedHtml, /<th>A<\/th>[^]*md-diff-word-removed">4<\/span>/);
 	assert.doesNotMatch(removedHtml, /<td>1<\/td>/);
+});
+
+test('highlights changed table cell words and their previous values', () => {
+	const { render } = setup({ baselineText: '| Task | Owner | Status |\n| --- | --- | --- |\n| Unit tests | Alex | In progress |\n' });
+	const html = render('| Task | Owner | Status |\n| --- | --- | --- |\n| Unit tests | Alex | Complete |\n');
+	assert.match(html, /<td><span class="md-diff-word md-diff-word-added">Complete<\/span><\/td>/);
+	assert.match(html, /<td><span class="md-diff-word md-diff-word-removed">In progress<\/span><\/td>/);
+	assert.match(html, /<tr class="md-diff-words">/);
+	assert.equal(count(html, 'md-diff-word-added'), 1);
+	assert.equal(count(html, 'md-diff-word-removed'), 1);
+});
+
+test('highlights adjacent modified table rows even when previous rows are hidden', () => {
+	const { render } = setup({ baselineText: '| Task | Status |\n| --- | --- |\n| Tests | Pending |\n| Docs | Draft |\n' });
+	const html = render('| Task | Status |\n| --- | --- |\n| Tests | Complete |\n| Docs | Published |\n', { showRemoved: false });
+	assert.match(html, /md-diff-word-added">Complete<\/span>/);
+	assert.match(html, /md-diff-word-added">Published<\/span>/);
+	assert.equal(count(html, 'md-diff-word-added'), 2);
+	assert.doesNotMatch(html, /md-diff-removed/);
+});
+
+test('keeps table cell formatting and marks words inserted into an empty cell', () => {
+	const { render } = setup({ baselineText: '| Task | Notes |\n| --- | --- |\n| Tests | **Run** locally |\n| Docs | |\n' });
+	const html = render('| Task | Notes |\n| --- | --- |\n| Tests | **Run** remotely |\n| Docs | Reviewed |\n');
+	assert.match(html, /<strong>Run<\/strong> <span class="md-diff-word md-diff-word-added">remotely<\/span>/);
+	assert.match(html, /md-diff-word-removed">locally<\/span>/);
+	assert.match(html, /md-diff-word-added">Reviewed<\/span>/);
+});
+
+test('keeps whole-row highlights when a table change has unequal row counts', () => {
+	const { render } = setup({ baselineText: '| Task | Status |\n| --- | --- |\n| Tests | Pending |\n| Legacy | Planned |\n' });
+	const html = render('| Task | Status |\n| --- | --- |\n| Tests | Complete |\n');
+	assert.match(html, /md-diff-modified/);
+	assert.doesNotMatch(html, /md-diff-word-/);
+	assert.match(html, /<td>Pending<\/td>/);
+	assert.match(html, /<td>Legacy<\/td>/);
 });
 
 test('shows old text once when one change spans several new blocks', () => {

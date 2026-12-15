@@ -42,28 +42,32 @@ export function activate(context: vscode.ExtensionContext) {
 			return undefined;
 		}
 		const config = vscode.workspace.getConfiguration(SECTION, uri);
-		if (!config.get<boolean>('enabled', true)) {
-			return undefined;
-		}
 		const document = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri.toString());
 		if (!document) {
 			return undefined;
 		}
-		const baselineText = store.get(uri);
-		if (baselineText === undefined) {
-			return undefined;
-		}
+		const baselineText = config.get<boolean>('enabled', true) ? store.get(uri) : undefined;
+		const currentText = document.getText();
 		return {
-			baselineText,
-			currentText: document.getText(),
+			baselineText: baselineText ?? currentText,
+			currentText,
 			showRemoved: config.get<boolean>('showRemoved', true),
+			minimapEnabled: config.get<boolean>('minimap.enabled', true),
 		};
+	};
+
+	const getMinimapEnabled = (env: unknown): boolean => {
+		const uri = (env as { currentDocument?: unknown } | undefined)?.currentDocument;
+		const config = uri instanceof vscode.Uri
+			? vscode.workspace.getConfiguration(SECTION, uri)
+			: vscode.workspace.getConfiguration(SECTION);
+		return config.get<boolean>('minimap.enabled', true);
 	};
 
 	// The built-in Markdown extension calls this when it builds its markdown-it engine.
 	return {
 		extendMarkdownIt(md: MarkdownIt): MarkdownIt {
-			return installPreviewDiff(md, getContext);
+			return installPreviewDiff(md, getContext, getMinimapEnabled);
 		},
 	};
 }

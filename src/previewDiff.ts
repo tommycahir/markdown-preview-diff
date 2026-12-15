@@ -9,9 +9,11 @@ export interface DiffContext {
 	readonly baselineText: string;
 	readonly currentText: string;
 	readonly showRemoved: boolean;
+	readonly minimapEnabled?: boolean;
 }
 
 export type DiffContextProvider = (env: unknown) => DiffContext | undefined;
+export type MinimapEnabledProvider = (env: unknown) => boolean | undefined;
 
 const NESTED = '__markdownPreviewDiffNested';
 
@@ -42,7 +44,7 @@ interface TableInfo {
  * Wraps the renderer so each render of a document compares its source with a baseline and
  * decorates changed blocks. Tokens are never mutated, because VS Code caches them across renders.
  */
-export function installPreviewDiff(md: MarkdownIt, getContext: DiffContextProvider): MarkdownIt {
+export function installPreviewDiff(md: MarkdownIt, getContext: DiffContextProvider, getMinimapEnabled?: MinimapEnabledProvider): MarkdownIt {
 	const renderer = md.renderer;
 	const originalRender = renderer.render.bind(renderer);
 	// Fragments use markdown-it's own render loop (still with every plugin's rules) so that
@@ -60,15 +62,19 @@ export function installPreviewDiff(md: MarkdownIt, getContext: DiffContextProvid
 		} catch {
 			context = undefined;
 		}
+		const minimapEnabled = context?.minimapEnabled ?? getMinimapEnabled?.(env);
+		const renderWithMinimapSetting = (html: string) => minimapEnabled === undefined
+			? html
+			: `${html}<span class="markdown-preview-diff-minimap-config" data-enabled="${minimapEnabled}"></span>\n`;
 		if (!context) {
-			return originalRender(tokens, options, env);
+			return renderWithMinimapSetting(originalRender(tokens, options, env));
 		}
 		try {
 			const decorated = decorateTokens(md, tokens, context, options, env, renderFragmentTokens);
-			return originalRender(decorated, options, env);
+			return renderWithMinimapSetting(originalRender(decorated, options, env));
 		} catch (err) {
 			console.error('[markdown-preview-diff] Failed to decorate preview', err);
-			return originalRender(tokens, options, env);
+			return renderWithMinimapSetting(originalRender(tokens, options, env));
 		}
 	};
 	return md;
@@ -91,6 +97,7 @@ function decorateTokens(
 	const replacements = new Map<number, Token>();
 	const insertBefore = new Map<number, { baseStart: number; html: string }[]>();
 	const tableRemoved = new Map<number, [number, number][]>();
+	const tablePairs = new Map<number, Leaf>();
 	const covered = new Set<number>();
 	const TokenCtor = (md.core as unknown as { State: { prototype: { Token: new (type: string, tag: string, nesting: number) => Token } } }).State.prototype.Token;
 	const makeToken: MakeToken = (type, tag, nesting) => new TokenCtor(type, tag, nesting);
@@ -117,6 +124,13 @@ function decorateTokens(
 		if (kind !== 'modified') {
 			continue;
 		}
+		if (leaf.isRow) {
+			const hunk = diff.hunks.find(h => h.curStart <= leaf.start && h.curEnd > leaf.start);
+			// Pair rows by position only when the changed region has the same number of old and new rows.
+			if (hunk && hunk.baseEnd - hunk.baseStart === hunk.curEnd - hunk.curStart) {
+				tablePairs.set(hunk.baseStart + leaf.start - hunk.curStart, leaf);
+			}
+		}
 		// One changed region can span several new blocks; show each old line only once.
 		let baseStart = mapStartToBase(diff.hunks, leaf.start);
 		let baseEnd = mapEndToBase(diff.hunks, leaf.end);
@@ -133,9 +147,7 @@ function decorateTokens(
 			continue;
 		}
 		if (leaf.isRow && leaf.table !== undefined) {
-			if (context.showRemoved) {
-				pushTo(tableRemoved, leaf.table, [baseStart, baseEnd]);
-			}
+			pushTo(tableRemoved, leaf.table, [baseStart, baseEnd]);
 			continue;
 		}
 		const oldText = trimBlankLines(diff.baseLines.slice(baseStart, baseEnd));
@@ -178,13 +190,24 @@ function decorateTokens(
 		if (!table) {
 			continue;
 		}
-		const rows = ranges.flatMap(([s, e]) => diff.baseLines.slice(s, e)).filter(line => line.trim());
+		const rowLines = ranges.flatMap(([s, e]) => Array.from({ length: e - s }, (_, i) => s + i))
+			.filter(line => diff.baseLines[line].trim());
+		const rows = rowLines.map(line => diff.baseLines[line]);
 		if (rows.length === 0) {
 			continue;
 		}
 		const header = diff.curLines.slice(table.start, Math.min(table.start + 2, table.end));
-		const html = renderFragment([...header, ...rows].join('\n'));
-		afterTable.set(table.close, wrapRemoved(html, 'Removed or previous rows'));
+		const fragment = parseFragment(md, [...header, ...rows].join('\n'), env);
+		for (const oldRow of analyzeStructure(fragment.tokens).leaves.filter(leaf => leaf.isRow)) {
+			const currentRow = tablePairs.get(rowLines[oldRow.start - header.length]);
+			if (currentRow?.table === tableOpen) {
+				highlightTableWords(tokens, currentRow, fragment.tokens, oldRow, replacements, makeToken);
+			}
+		}
+		if (context.showRemoved) {
+			const html = renderFragmentTokens(fragment.tokens, options, fragment.env);
+			afterTable.set(table.close, wrapRemoved(html, 'Removed or previous rows'));
+		}
 	}
 
 	const htmlToken = (content: string): Token => {
@@ -383,6 +406,37 @@ function highlightWords(tokens: Token[], leaf: Leaf, oldTokens: Token[], replace
 	// The old tokens were parsed just for this render, so they can be changed in place.
 	oldInline.children = markWords(oldInline.children ?? [], marks.removed, 'removed', makeToken);
 	return marks;
+}
+
+function highlightTableWords(tokens: Token[], row: Leaf, oldTokens: Token[], oldRow: Leaf, replacements: Map<number, Token>, makeToken: MakeToken): void {
+	const cells = (list: Token[], leaf: Leaf) => {
+		const indices: number[] = [];
+		for (let i = leaf.open + 1; i < leaf.close; i++) {
+			if (list[i].type === 'inline') {
+				indices.push(i);
+			}
+		}
+		return indices;
+	};
+	const currentCells = cells(tokens, row);
+	const oldCells = cells(oldTokens, oldRow);
+	if (currentCells.length !== oldCells.length) {
+		return;
+	}
+	currentCells.forEach((index, column) => {
+		const current = tokens[index];
+		const previous = oldTokens[oldCells[column]];
+		// Matching columns already provide context, even when a cell's entire value changed.
+		const marks = diffInlineWords(previous.children ?? [], current.children ?? [], 0);
+		if (!marks) {
+			return;
+		}
+		const clone = cloneToken(current);
+		clone.children = markWords(current.children ?? [], marks.added, 'added', makeToken);
+		replacements.set(index, clone);
+		previous.children = markWords(previous.children ?? [], marks.removed, 'removed', makeToken);
+		oldTokens[oldRow.open].attrJoin('class', 'md-diff-words');
+	});
 }
 
 function parseFragment(md: MarkdownIt, text: string, env: unknown): { tokens: Token[]; env: Record<string, unknown> } {

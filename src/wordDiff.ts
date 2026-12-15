@@ -38,10 +38,10 @@ function wordPieces(children: readonly Token[]): WordPiece[] {
 }
 
 /** Compares the words of two inline token lists; undefined when word marks wouldn't help. */
-export function diffInlineWords(oldChildren: readonly Token[], newChildren: readonly Token[]): WordMarks | undefined {
+export function diffInlineWords(oldChildren: readonly Token[], newChildren: readonly Token[], minShared = MIN_SHARED): WordMarks | undefined {
 	const oldPieces = wordPieces(oldChildren);
 	const newPieces = wordPieces(newChildren);
-	if (oldPieces.length === 0 || newPieces.length === 0) {
+	if (Math.max(oldPieces.length, newPieces.length) === 0 || (minShared > 0 && (oldPieces.length === 0 || newPieces.length === 0))) {
 		return undefined;
 	}
 	const changes = diffArrays(oldPieces.map(p => p.text), newPieces.map(p => p.text), { timeout: 500 });
@@ -67,7 +67,7 @@ export function diffInlineWords(oldChildren: readonly Token[], newChildren: read
 			newIndex += count;
 		}
 	}
-	if (removed.length + added.length === 0 || shared / Math.max(oldPieces.length, newPieces.length) < MIN_SHARED) {
+	if (removed.length + added.length === 0 || shared / Math.max(oldPieces.length, newPieces.length) < minShared) {
 		return undefined;
 	}
 	return { removed, added };

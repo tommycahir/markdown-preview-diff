@@ -2,6 +2,13 @@
 
 All notable changes to Markdown Preview Diff are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0]: https://github.com/tommycahir/markdown-preview-diff/compare/v0.2.2...v0.3.0
+
+### Added
+
+- Word-level highlighting in matched table cells, including previous values in the table below.
+- A preview minimap styled like VS Code's editor minimap: a miniature of the rendered text beside the scrollbar, change marks in its gutter, and a slider shown on hover. Click or drag it to scroll.
+
 ## [0.2.2] - 2026-12-14
 
 ### Added
@@ -40,6 +47,7 @@ All notable changes to Markdown Preview Diff are documented here. The format fol
 - **Toggle Change Highlighting** and **Refresh Baseline** commands, and a toggle button in the preview title bar.
 - Settings: `markdownPreviewDiff.enabled`, `markdownPreviewDiff.baseline` and `markdownPreviewDiff.showRemoved`.
 
+[0.3.0]: https://github.com/tommycahir/markdown-preview-diff/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/tommycahir/markdown-preview-diff/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/tommycahir/markdown-preview-diff/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/tommycahir/markdown-preview-diff/compare/v0.1.0...v0.2.0

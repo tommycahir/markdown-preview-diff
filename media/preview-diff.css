@@ -159,7 +159,72 @@ ol > .md-diff-removed {
 	text-decoration-line: none;
 }
 
+.md-diff-removed tr.md-diff-words :is(td, th) {
+	text-decoration-line: none;
+}
+
 .md-diff-removed .md-diff-word-removed {
 	text-decoration-line: line-through;
 	text-decoration-thickness: 1px;
+}
+
+.markdown-preview-diff-minimap-config {
+	display: none !important;
+}
+
+.markdown-preview-diff-minimap {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 999;
+	width: 100px;
+	overflow: hidden;
+	background: var(--vscode-editor-background);
+	cursor: default;
+	touch-action: none;
+	user-select: none;
+}
+
+html.markdown-preview-diff-has-minimap body {
+	margin-right: 100px;
+}
+
+.markdown-preview-diff-minimap[hidden] {
+	display: none;
+}
+
+.markdown-preview-diff-minimap:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder, #0078d4);
+	outline-offset: -1px;
+}
+
+.markdown-preview-diff-minimap-canvas {
+	display: block;
+}
+
+/* Like the editor's default "editor.minimap.showSlider": "mouseover". */
+.markdown-preview-diff-minimap-window {
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	background: var(--vscode-minimapSlider-background, rgba(121, 121, 121, 0.2));
+	opacity: 0;
+	transition: opacity 0.1s linear;
+	pointer-events: none;
+}
+
+.markdown-preview-diff-minimap:hover .markdown-preview-diff-minimap-window,
+.markdown-preview-diff-minimap:focus-visible .markdown-preview-diff-minimap-window,
+.markdown-preview-diff-minimap.dragging .markdown-preview-diff-minimap-window {
+	opacity: 1;
+}
+
+.markdown-preview-diff-minimap:hover .markdown-preview-diff-minimap-window {
+	background: var(--vscode-minimapSlider-hoverBackground, rgba(100, 100, 100, 0.35));
+}
+
+.markdown-preview-diff-minimap.dragging .markdown-preview-diff-minimap-window {
+	background: var(--vscode-minimapSlider-activeBackground, rgba(191, 191, 191, 0.2));
 }
